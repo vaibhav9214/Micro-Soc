@@ -68,9 +68,33 @@ def run_agent_for_detection(detection) -> dict:
 
     try:
         ensure_repository_root_on_path()
+
+        # Step 1: Run the Investigation Agent.
+        from app.services.investigation_runner import run_investigation
+
+        investigation_report = None
+
+        try:
+            investigation_report = run_investigation(detection_data)
+
+            logger.info(
+                "Investigation completed for incident %s",
+                expected_code,
+            )
+
+        except Exception:
+            logger.exception(
+                "Investigation Agent failed for incident %s",
+                expected_code,
+            )
+
+        # Step 2: Run the Response Agent using the investigation report.
         from response_agent.agent import process_detection
 
-        result = process_detection(detection_data)
+        result = process_detection(
+            detection_data,
+            investigation_report=investigation_report,
+        )
         if not isinstance(result, dict):
             raise TypeError("process_detection must return a dictionary")
 

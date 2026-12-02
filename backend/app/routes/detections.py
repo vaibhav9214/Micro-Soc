@@ -43,23 +43,58 @@ def seed_detections(
 ) -> dict[str, list[int]]:
     """Insert five sample detections for early dashboard development."""
     samples = [
-        ("sql_injection", "high", 0.91, "The pattern ' OR 1=1 was found in the URL or payload."),
-        ("xss", "high", 0.95, "The pattern '<script>' was found in the URL or payload."),
-        ("brute_force", "high", 0.90, "Repeated failed login requests were observed."),
-        ("traffic_spike", "high", 0.90, "A high request count was observed from one IP."),
-        ("sql_injection", "critical", 0.99, "The pattern 'DROP TABLE' was found in the URL or payload."),
-    ]
+    (
+        "sql_injection",
+        "high",
+        0.91,
+        "A SQL injection indicator was detected.",
+        "/products?id=sample",
+        "SQL injection indicator: OR 1=1"
+    ),
+    (
+        "xss",
+        "high",
+        0.95,
+        "An XSS indicator was detected.",
+        "/search?q=sample",
+        "XSS indicator: script tag detected"
+    ),
+    (
+        "brute_force",
+        "high",
+        0.90,
+        "Repeated failed login requests were observed.",
+        "/login",
+        "Login failed: invalid credentials"
+    ),
+    (
+        "traffic_spike",
+        "high",
+        0.90,
+        "A high request count was observed from one IP.",
+        "/api/sample",
+        "Repeated requests observed"
+    ),
+    (
+        "sql_injection",
+        "critical",
+        0.99,
+        "A SQL injection indicator was detected.",
+        "/admin/sample",
+        "SQL injection indicator: DROP TABLE"
+    ),
+]
     detection_ids = []
     agent_runs_scheduled = 0
 
-    for index, (attack_type, severity, score, reason) in enumerate(samples, start=1):
+    for index, (attack_type, severity, score, reason, url, payload) in enumerate(samples, start=1):
         event = LogEvent(
             time=datetime.utcnow(),
             ip=f"192.0.2.{index}",
             method="GET",
-            url="/sample",
-            status=200,
-            payload="sample event for seeded detection",
+            url=url,
+            status=401 if attack_type == "brute_force" else 200,
+            payload=payload,
         )
         db.add(event)
         db.flush()

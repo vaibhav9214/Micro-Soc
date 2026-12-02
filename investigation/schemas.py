@@ -1,31 +1,34 @@
-"""Pydantic models for investigation input and output."""
 
-from typing import Literal
-
+from typing import Any, Optional
 from pydantic import BaseModel, Field
 
 
-AttackType = Literal["sqli", "xss", "brute_force", "traffic_spike"]
-Severity = Literal["low", "medium", "high", "critical"]
-
-
 class DetectionIn(BaseModel):
-    """Detection fields received from the MicroSOC detector."""
-
     event_id: str
     ip: str
-    attack_type: AttackType
-    severity: Severity
-    score: float = Field(ge=0.0, le=1.0)
-    reason: str
+    attack_type: str
+    severity: str = "medium"
+    score: float = 0.0
+    reason: str = ""
+
+
+class InvestigationEvidence(BaseModel):
+    description: str
+    source: str = "log"
+    timestamp: Optional[str] = None
+    matched: bool = False
 
 
 class InvestigationOut(BaseModel):
-    """Evidence-based risk summary returned by the Investigation agent."""
-
-    event_id: str
-    risk_level: Severity
-    confidence: float = Field(ge=0.0, le=1.0)
-    explanation: str
-    evidence: list[str]
-    recommended_focus: str
+    incident_id: str
+    attack_type: str
+    source_ip: str
+    severity: str
+    confidence: float
+    risk_level: str
+    summary: str
+    evidence: list[InvestigationEvidence] = Field(default_factory=list)
+    related_log_count: int = 0
+    recommendations: list[str] = Field(default_factory=list)
+    status: str = "completed"
+    metadata: dict[str, Any] = Field(default_factory=dict)
